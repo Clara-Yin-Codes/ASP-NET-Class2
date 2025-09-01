@@ -39,7 +39,7 @@
                 @Html.DisplayFor(modelItem => item.Description)
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.Picture)
+                <partial name="_PicturePartial" model="@item" />
             </td>
         </tr>
 }

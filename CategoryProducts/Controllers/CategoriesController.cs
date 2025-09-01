@@ -38,7 +38,13 @@ namespace CategoryProducts.Controllers
             }
 
             var category = await _context.Categories
-                .FirstOrDefaultAsync(m => m.CategoryId == id);
+                .Select(c => new Category
+                {
+                    CategoryId = c.CategoryId,
+                    CategoryName = c.CategoryName,
+                    Description = c.Description,
+                    Picture = null
+                }).FirstOrDefaultAsync(m => m.CategoryId == id);
             if (category == null)
             {
                 return NotFound();
@@ -72,7 +78,15 @@ namespace CategoryProducts.Controllers
         {
             if (ModelState.IsValid)
             {
-                _context.Add(category);
+				if (Request.Form.Files["Picture"] != null)
+				{
+					using (BinaryReader reader = new BinaryReader(Request.Form.Files["Picture"].OpenReadStream()))
+					{
+						category.Picture = reader.ReadBytes((int)Request.Form.Files["Picture"].Length);
+					}
+				}
+
+				_context.Add(category);
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
@@ -87,12 +101,20 @@ namespace CategoryProducts.Controllers
                 return NotFound();
             }
 
-            var category = await _context.Categories.FindAsync(id);
-            if (category == null)
-            {
-                return NotFound();
-            }
-            return View(category);
+            var category = await _context.Categories.Select(c => new Category
+			    {
+				    CategoryId = c.CategoryId,
+				    CategoryName = c.CategoryName,
+				    Description = c.Description,
+				    Picture = null
+			    })
+				.FirstOrDefaultAsync(m => m.CategoryId == id);
+
+			if (category == null)
+			{
+				return NotFound();
+			}
+			return View(category);
         }
 
         // POST: Categories/Edit/5
@@ -100,7 +122,9 @@ namespace CategoryProducts.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("CategoryId,CategoryName,Description,Picture")] Category category)
+  //      [RequestFormLimits(MultipartBodyLengthLimit = 2048000)]
+		//[RequestSizeLimit(2048000)]
+		public async Task<IActionResult> Edit(int id, [Bind("CategoryId,CategoryName,Description,Picture")] Category category)
         {
             if (id != category.CategoryId)
             {
@@ -109,29 +133,51 @@ namespace CategoryProducts.Controllers
 
             if (ModelState.IsValid)
             {
-                try
-                {
-                    _context.Update(category);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!CategoryExists(category.CategoryId))
+                Category? c = await _context.Categories.FindAsync(category.CategoryId);
+                if (Request.Form.Files["Picture"] != null)
+				{
+					using (BinaryReader reader = new BinaryReader(Request.Form.Files["Picture"].OpenReadStream()))
+					{
+						category.Picture = reader.ReadBytes((int)Request.Form.Files["Picture"].Length);
+					}
+				}
+				else { 
+                    category.Picture = c?.Picture;
+				}
+
+                _context.Entry(c).State = EntityState.Detached; // 解除追蹤
+
+				try
                     {
-                        return NotFound();
+                        _context.Update(category);
+                        await _context.SaveChangesAsync();
                     }
-                    else
+                    catch (DbUpdateConcurrencyException)
                     {
-                        throw;
+                        if (!CategoryExists(category.CategoryId))
+                        {
+                            return NotFound();
+                        }
+                        else
+                        {
+                            throw;
+                        }
                     }
-                }
                 return RedirectToAction(nameof(Index));
             }
             return View(category);
         }
 
-        // GET: Categories/Delete/5
-        public async Task<IActionResult> Delete(int? id)
+		private void NewMethod(Category category)
+		{
+			using (BinaryReader reader = new BinaryReader(Request.Form.Files["Picture"].OpenReadStream()))
+			{
+				category.Picture = reader.ReadBytes((int)Request.Form.Files["Picture"].Length);
+			}
+		}
+
+		// GET: Categories/Delete/5
+		public async Task<IActionResult> Delete(int? id)
         {
             if (id == null)
             {
@@ -139,7 +185,14 @@ namespace CategoryProducts.Controllers
             }
 
             var category = await _context.Categories
-                .FirstOrDefaultAsync(m => m.CategoryId == id);
+                .Select(c => new Category
+			    {
+				    CategoryId = c.CategoryId,
+				    CategoryName = c.CategoryName,
+				    Description = c.Description,
+				    Picture = null
+			    })
+				.FirstOrDefaultAsync(m => m.CategoryId == id);
             if (category == null)
             {
                 return NotFound();

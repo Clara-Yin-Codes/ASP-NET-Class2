@@ -4,5 +4,11 @@
     "inputFiles": [
       "wwwroot/css/MyStyleSheet.css"
     ]
+  },
+  {
+    "outputFileName": "wwwroot/js/CreateImage.min.js",
+    "inputFiles": [
+      "wwwroot/js/CreateImage.js"
+    ]
   }
 ]
